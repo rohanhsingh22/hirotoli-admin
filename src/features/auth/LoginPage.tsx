@@ -1,11 +1,11 @@
+import { ArrowRight, KeyRound, ShieldAlert } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { ShieldCheck } from "lucide-react";
 import { useAdminAuth } from "@/auth/AdminAuthContext";
-import { PageHeader } from "@/components/data/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { config } from "@/lib/config";
 import type { AdminRole } from "@/lib/permissions";
+
+const PREVIEW_ROLES: AdminRole[] = ["owner", "admin", "moderator"];
 
 export function LoginPage() {
   const { previewAs, loginWithGoogle, session } = useAdminAuth();
@@ -13,67 +13,53 @@ export function LoginPage() {
   const token = new URLSearchParams(window.location.hash.slice(1)).get("invite");
   const hasInvitation = token !== null && /^inv_[A-Za-z0-9_-]{43}$/.test(token);
 
-  // Mock mode: local permission preview only, never creates a backend session.
   const preview = (role: AdminRole) => {
     previewAs(role);
     navigate("/overview");
   };
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 py-10">
-      <PageHeader
-        eyebrow="Admin sign in"
-        title="HiRotoli Admin Console"
-        subtitle="Restricted to provisioned owners, admins and moderators. All access is verified by the backend on every request."
-      />
-      <Card>
-        <CardHeader>
-          <h2 className="flex items-center gap-2 text-base font-semibold">
-            <ShieldCheck className="h-5 w-5 text-brand" aria-hidden />
-            Continue with Google
-          </h2>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {hasInvitation ? (
-            <form action={`${config.apiBaseUrl}/admin/auth/start/google/invitation`} method="post" className="space-y-3">
-              <input type="hidden" name="token" value={token} />
-              <p className="text-sm text-ink-muted">Use the Google account linked to the HiRotoli account that received this invitation.</p>
-              <Button className="w-full" type="submit">Accept invitation with Google</Button>
-            </form>
-          ) : (
-            <Button className="w-full" onClick={loginWithGoogle}>Continue with Google</Button>
-          )}
-          {session.error ? (
-            <p role="alert" className="text-xs text-ink-muted">
-              Last check: {session.error}. Unknown or unauthorized accounts receive a generic
-              access-denied result without an admin session.
-            </p>
-          ) : (
-            <p className="text-xs text-ink-muted">
-              MFA is mandatory for privileged sessions. Unknown or unauthorized accounts receive a
-              generic access-denied result without an admin session.
-            </p>
-          )}
-          {config.useMockApi ? (
-            <div className="rounded-xl border border-dashed border-line p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
-                Local preview only — no session created
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" onClick={() => preview("owner")}>
-                  Preview as owner
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => preview("admin")}>
-                  Preview as admin
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => preview("moderator")}>
-                  Preview as moderator
-                </Button>
-              </div>
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
+    <div className="auth-login">
+      <div>
+        <p className="auth-eyebrow">{hasInvitation ? "Staff invitation" : "Staff sign-in"}</p>
+        <h1>{hasInvitation ? "Accept your invitation" : "HiRotoli Admin Console"}</h1>
+        <p className="auth-description">
+          {hasInvitation
+            ? "Continue with the Google account linked to the HiRotoli profile named in your invitation."
+            : "Sign in with the Google account linked to your HiRotoli staff profile."}
+        </p>
+      </div>
+      {hasInvitation ? (
+        <form action={`${config.apiBaseUrl}/admin/auth/start/google/invitation`} method="post">
+          <input type="hidden" name="token" value={token} />
+          <Button size="lg" className="auth-submit w-full" type="submit">
+            Accept invitation with Google <ArrowRight size={18} aria-hidden />
+          </Button>
+        </form>
+      ) : (
+        <Button size="lg" className="auth-submit w-full" onClick={loginWithGoogle}>
+          Continue with Google <ArrowRight size={18} aria-hidden />
+        </Button>
+      )}
+      {session.error ? (
+        <div className="auth-message auth-message-error" role="alert">
+          <ShieldAlert size={18} aria-hidden /><span>Session check failed. {session.error}</span>
+        </div>
+      ) : (
+        <div className="auth-message">
+          <KeyRound size={18} aria-hidden /><span>Your authenticator or a recovery code is required after Google sign-in.</span>
+        </div>
+      )}
+      {config.useMockApi ? (
+        <div className="auth-preview">
+          <p>Preview a staff role</p>
+          <div>{PREVIEW_ROLES.map((role) => (
+            <Button key={role} size="sm" variant="outline" onClick={() => preview(role)}>
+              Preview as {role}
+            </Button>
+          ))}</div>
+        </div>
+      ) : null}
     </div>
   );
 }

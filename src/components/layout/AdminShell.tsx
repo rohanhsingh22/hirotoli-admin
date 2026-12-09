@@ -1,45 +1,62 @@
-import { useState, type ReactNode } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Menu, Search, ShieldCheck, X } from "lucide-react";
+import { Suspense, useState, type FormEvent } from "react";
+import { LoadingState } from "@/components/data/States";
+import * as Dialog from "@radix-ui/react-dialog";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import {
+  Activity, ArrowUpRight, BarChart3, BookOpen, ChevronRight, CircleHelp, FileText,
+  Hash, LayoutDashboard, LogOut, Megaphone, Menu, Network, Search, Settings2,
+  Shield, ShieldCheck, Users, UsersRound, X, type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { config } from "@/lib/config";
 import { useAdminAuth } from "@/auth/AdminAuthContext";
 import { NAV_ITEMS } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 
 const GROUPS = ["Workspace", "Safety", "Communities", "Governance", "Operations"] as const;
+const NAV_ICONS: Record<string, LucideIcon> = {
+  "/overview": LayoutDashboard, "/analytics": BarChart3, "/moderation": Shield,
+  "/users": Users, "/content": FileText, "/dictionary": BookOpen, "/channels": Hash,
+  "/tolis": Network, "/announcements": Megaphone, "/audit": FileText,
+  "/staff": UsersRound, "/settings": Settings2, "/health": Activity,
+};
+
+function Brand({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <Link to="/overview" className="admin-brand" onClick={onNavigate}>
+      <span className="admin-brand-mark"><ShieldCheck size={21} aria-hidden /></span>
+      <span><strong>HiRotoli</strong><small>Admin console</small></span>
+    </Link>
+  );
+}
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { can } = useAdminAuth();
   const items = NAV_ITEMS.filter(({ permission }) => !permission || can(permission));
+
   return (
-    <nav aria-label="Admin sections" className="flex flex-col gap-6 p-4">
+    <nav aria-label="Admin sections" className="admin-navigation">
       {GROUPS.map((group) => {
-        const groupItems = items.filter((i) => i.group === group);
-        if (groupItems.length === 0) return null;
+        const groupItems = items.filter((item) => item.group === group);
+        if (!groupItems.length) return null;
         return (
           <div key={group}>
-            <p className="px-2 text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
-              {group}
-            </p>
-            <ul className="mt-1 space-y-1">
-              {groupItems.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    onClick={onNavigate}
-                    className={({ isActive }) =>
-                      cn(
-                        "block rounded-xl px-3 py-2 text-sm font-medium text-ink-muted hover:bg-surface-hover hover:text-ink",
-                        isActive && "bg-brand-soft font-semibold text-brand-ink",
-                      )
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                </li>
-              ))}
+            <p className="admin-nav-group">{group}</p>
+            <ul>
+              {groupItems.map((item) => {
+                const Icon = NAV_ICONS[item.to] ?? CircleHelp;
+                return (
+                  <li key={item.to}>
+                    <NavLink to={item.to} onClick={onNavigate} className={({ isActive }) => cn(
+                      "admin-nav-link",
+                      isActive && "admin-nav-link-current",
+                    )}>
+                      <Icon size={17} aria-hidden />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         );
@@ -48,113 +65,117 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function AdminShell({ children }: { children: ReactNode }) {
+function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <>
+      <Brand onNavigate={onNavigate} />
+      <SidebarContent onNavigate={onNavigate} />
+      <div className="admin-sidebar-footer">
+        <span aria-hidden className={cn("admin-env-dot", config.useMockApi && "admin-env-dot-preview")} />
+        <span>{config.useMockApi ? "Preview mode" : config.envLabel}</span>
+      </div>
+    </>
+  );
+}
+
+export function AdminShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { session, previewAs, logout, can } = useAdminAuth();
   const [userSearch, setUserSearch] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const section = NAV_ITEMS.find((item) => pathname === item.to || pathname.startsWith(item.to + "/"));
+  const detail = section && pathname !== section.to;
+  const initials = session.displayName.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join("");
 
   const handleLogout = async () => {
-    await logout();
-    navigate("/login");
+    setSigningOut(true);
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  const searchUsers = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const search = userSearch.trim();
+    if (search) {
+      navigate(`/users?${new URLSearchParams({ search })}`);
+      setDrawerOpen(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-background text-ink">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
-      >
-        Skip to content
-      </a>
-      <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[88rem] items-center gap-3 px-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            aria-label={drawerOpen ? "Close navigation" : "Open navigation"}
-            onClick={() => setDrawerOpen((v) => !v)}
-          >
-            {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </Button>
-          <Link to="/overview" className="flex items-center gap-2 font-bold">
-            <ShieldCheck className="h-5 w-5 text-brand" aria-hidden />
-            <span>HiRotoli Admin</span>
-          </Link>
-          <Badge variant="outline" title="Deployment environment">
-            {config.envLabel}
-          </Badge>
-          {config.useMockApi ? <Badge variant="warning">mock api</Badge> : null}
-          <div className="ml-auto flex items-center gap-2">
+    <div className="admin-shell">
+      <a href="#main-content" className="admin-skip-link">Skip to content</a>
+      <aside className="admin-sidebar"><AdminSidebar /></aside>
+      <div className="admin-workspace">
+        <header className="admin-topbar">
+          <Dialog.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
+            <Dialog.Trigger asChild>
+              <Button variant="outline" size="icon" className="lg:hidden" aria-label="Open navigation">
+                <Menu size={20} aria-hidden />
+              </Button>
+            </Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Overlay className="admin-drawer-overlay" />
+              <Dialog.Content className="admin-drawer">
+                <Dialog.Title className="sr-only">Admin navigation</Dialog.Title>
+                <Dialog.Description className="sr-only">Select a section of the admin console.</Dialog.Description>
+                <Dialog.Close asChild>
+                  <button type="button" className="admin-drawer-close" aria-label="Close navigation"><X size={20} aria-hidden /></button>
+                </Dialog.Close>
+                <AdminSidebar onNavigate={() => setDrawerOpen(false)} />
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
+          <nav aria-label="Breadcrumb" className="admin-breadcrumb">
+            <span>{section?.group ?? "Workspace"}</span>
+            <ChevronRight size={13} aria-hidden />
+            {section && detail ? <Link to={section.to}>{section.label}</Link> : <strong aria-current="page">{section?.label ?? "Admin console"}</strong>}
+            {detail ? <><ChevronRight size={13} aria-hidden /><strong className="hidden sm:block" aria-current="page">{section?.to === "/users" ? "User details" : "Case details"}</strong></> : null}
+          </nav>
+          <div className="admin-topbar-actions">
             {can("users.read") ? (
-              <form className="hidden items-center gap-2 md:flex" role="search" onSubmit={(event) => {
-                event.preventDefault();
-                const search = userSearch.trim();
-                if (search) navigate(`/users?${new URLSearchParams({ search })}`);
-              }}>
-                <label className="sr-only" htmlFor="nav-user-search">Find a user</label>
-                <input
-                  id="nav-user-search"
-                  type="search"
-                  value={userSearch}
-                  onChange={(event) => setUserSearch(event.target.value)}
-                  placeholder="Find a user"
-                  maxLength={100}
-                  className="h-9 w-44 rounded-xl border border-input bg-surface px-3 text-sm"
-                />
-                <Button type="submit" variant="ghost" size="icon" aria-label="Search users" disabled={!userSearch.trim()}>
-                  <Search className="h-4 w-4" aria-hidden />
-                </Button>
+              <form className="admin-top-search" role="search" onSubmit={searchUsers}>
+                <Search size={16} aria-hidden />
+                <label htmlFor="nav-user-search" className="sr-only">Find a user</label>
+                <input id="nav-user-search" type="search" value={userSearch} maxLength={100}
+                  onChange={(event) => setUserSearch(event.target.value)} placeholder="Find a user" />
+                <button type="submit" disabled={!userSearch.trim()} aria-label="Search users">
+                  <ArrowUpRight size={15} aria-hidden />
+                </button>
               </form>
             ) : null}
-            <span className="hidden text-sm text-ink-muted sm:inline">
-              {session.role ? `${session.displayName} · ${session.role}` : "Signed out"}
-            </span>
             {config.useMockApi ? (
-              <select
-                aria-label="Preview role (mock mode only)"
-                className="h-9 rounded-xl border border-input bg-surface px-2 text-sm"
-                value={session.role ?? ""}
-                onChange={(e) => {
-                  const next = e.target.value === "" ? null : e.target.value;
-                  previewAs(next as typeof session.role);
-                  if (!next) navigate("/login");
-                }}
-              >
+              <select aria-label="Preview role" className="admin-role-select" value={session.role ?? ""} onChange={(event) => {
+                const next = (event.target.value || null) as typeof session.role;
+                previewAs(next);
+                navigate(next ? "/overview" : "/login");
+              }}>
                 <option value="">Signed out</option>
-                <option value="owner">owner</option>
-                <option value="admin">admin</option>
-                <option value="moderator">moderator</option>
+                <option value="owner">Owner preview</option>
+                <option value="admin">Admin preview</option>
+                <option value="moderator">Moderator preview</option>
               </select>
-            ) : session.role ? (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleLogout}
-                aria-label="Sign out of admin console"
-              >
-                Sign out
-              </Button>
-            ) : null}
+            ) : (
+              <>
+                <Link to="/settings" className="admin-account" aria-label="Account settings">
+                  <span className="admin-account-avatar" aria-hidden>{initials || "H"}</span>
+                  <span className="admin-account-identity"><strong>{session.displayName}</strong><small>{session.role}</small></span>
+                </Link>
+                <Button aria-label="Sign out" title="Sign out" variant="ghost" size="icon" disabled={signingOut} onClick={handleLogout}>
+                  <LogOut size={17} aria-hidden />
+                </Button>
+              </>
+            )}
           </div>
-        </div>
-      </header>
-
-      <div className="mx-auto flex max-w-[88rem]">
-        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-line lg:block">
-          <SidebarContent />
-        </aside>
-        {drawerOpen ? (
-          <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-            <div className="absolute inset-0 bg-overlay" onClick={() => setDrawerOpen(false)} />
-            <div className="absolute left-0 top-16 h-[calc(100vh-4rem)] w-72 overflow-y-auto border-r border-line bg-surface">
-              <SidebarContent onNavigate={() => setDrawerOpen(false)} />
-            </div>
-          </div>
-        ) : null}
-        <main id="main-content" className="min-w-0 flex-1">
-          <div className="page-container">{children}</div>
+        </header>
+        <main id="main-content" tabIndex={-1}>
+          <div className="page-container"><Suspense fallback={<LoadingState label="Loading page" />}><Outlet /></Suspense></div>
         </main>
       </div>
     </div>

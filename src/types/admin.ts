@@ -318,6 +318,7 @@ export interface BannedWordRow {
 export interface BannedWordPreview {
   matches: Array<{ word: string; severity: string }>;
   wouldBlock: boolean;
+  maskedText?: string;
   rulesChecked: number;
 }
 

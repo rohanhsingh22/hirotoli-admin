@@ -71,7 +71,7 @@ export function AuditPage() {
       <PageHeader
         eyebrow="Governance"
         title="Audit log"
-        subtitle="Read-only consequential-action history. Append-only store; redacted before/after only, no tokens or private bodies."
+        subtitle="Review staff actions, who took them, and the recorded reasons."
         actions={
           <Badge variant={config.useMockApi ? "warning" : "success"}>
             {config.useMockApi ? "mock data" : "live API"}

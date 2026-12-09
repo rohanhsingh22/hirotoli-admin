@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { ArrowLeftRight } from "lucide-react";
+import { EmptyState } from "./States";
 
 export interface Column<T> {
   key: string;
@@ -15,37 +17,27 @@ export function DataTable<T extends { id: string }>({
   rows: T[];
   emptyHint?: string;
 }) {
-  if (rows.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center text-sm text-ink-muted">
-        {emptyHint}
-      </div>
-    );
-  }
+  if (!rows.length) return <EmptyState title={emptyHint} />;
+
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
-      <table className="w-full min-w-[640px] text-left text-sm">
+    <div>
+      <div className="admin-table-scroll admin-panel" role="region" aria-label="Results table" tabIndex={0}>
+      <table className="admin-table">
         <thead>
-          <tr className="border-b border-line bg-surface-muted/60">
-            {columns.map((col) => (
-              <th key={col.key} scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
-                {col.header}
-              </th>
-            ))}
+          <tr>
+            {columns.map((column) => <th key={column.key} scope="col">{column.header}</th>)}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id} className="border-b border-line last:border-0 hover:bg-surface-muted/50">
-              {columns.map((col) => (
-                <td key={col.key} className="px-4 py-3 align-top">
-                  {col.render(row)}
-                </td>
-              ))}
+            <tr key={row.id}>
+              {columns.map((column) => <td key={column.key}>{column.render(row)}</td>)}
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
+      <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-muted sm:hidden"><ArrowLeftRight size={13} aria-hidden /> Scroll for more columns</p>
     </div>
   );
 }

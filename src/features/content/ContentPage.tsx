@@ -77,7 +77,7 @@ export function ContentPage() {
       <PageHeader
         eyebrow="Safety"
         title="Content"
-        subtitle="Text-only Thoughts and public/Toli messages. Reported DMs appear only inside their case — there is no DM browser."
+        subtitle="Review Thoughts and public or Toli messages. Open a moderation case to review a reported direct message."
         actions={
           <Badge variant={config.useMockApi ? "warning" : "success"}>
             {config.useMockApi ? "mock data" : "live API"}

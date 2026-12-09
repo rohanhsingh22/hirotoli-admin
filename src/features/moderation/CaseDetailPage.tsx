@@ -121,7 +121,7 @@ export function CaseDetailPage() {
       <PageHeader
         eyebrow="Safety"
         title={data ? `Case ${data.id}` : "Case detail"}
-        subtitle="Evidence, reporter (role-gated), version token, and audited decision panel. AI summary lands in Phase 6."
+        subtitle="Review the reported evidence and record your decision."
         actions={
           <Link to="/moderation">
             <Button size="sm" variant="outline">

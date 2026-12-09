@@ -75,7 +75,7 @@ function UsersList({ initialSearch }: { initialSearch: string }) {
       <PageHeader
         eyebrow="Safety"
         title="Users"
-        subtitle="Search display name, username, or public ID (HRT-XXXX). Provider emails are never searchable or exported."
+        subtitle="Find an account by display name, username, or public HiRotoli ID."
         actions={
           <Badge variant={config.useMockApi ? "warning" : "success"}>
             {config.useMockApi ? "mock data" : "live API"}

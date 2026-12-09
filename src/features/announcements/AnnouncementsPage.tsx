@@ -58,7 +58,7 @@ export function AnnouncementsPage() {
       <PageHeader
         eyebrow="Communities"
         title="Announcements"
-        subtitle="v1: single-recipient legal notices with delivery feedback. Bulk/scheduled campaigns are deferred."
+        subtitle="Send an official notice to one user and review delivery and read history."
         actions={
           <Badge variant={config.useMockApi ? "warning" : "success"}>
             {config.useMockApi ? "mock data" : "live API"}

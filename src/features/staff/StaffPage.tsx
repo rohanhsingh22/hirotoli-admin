@@ -105,7 +105,7 @@ export function StaffPage() {
       <PageHeader
         eyebrow="Governance"
         title="Staff & permissions"
-        subtitle="Owner-only invites, role assignment and session revocation. No self-promotion; last owner cannot be removed."
+        subtitle="Invite staff, manage roles, and revoke admin access when needed."
       />
       {config.useMockApi ? (
         <EmptyState

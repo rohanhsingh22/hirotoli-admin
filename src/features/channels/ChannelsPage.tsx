@@ -89,7 +89,7 @@ export function ChannelsPage() {
       <PageHeader
         eyebrow="Communities"
         title="Public channels"
-        subtitle="Room list with activity. Toli rooms are protected system resources — slug/type locked."
+        subtitle="Manage chat channels and review activity by room."
         actions={
           <Badge variant={config.useMockApi ? "warning" : "success"}>
             {config.useMockApi ? "mock data" : "live API"}

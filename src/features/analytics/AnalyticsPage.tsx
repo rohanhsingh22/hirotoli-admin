@@ -62,7 +62,7 @@ export function AnalyticsPage() {
       <PageHeader
         eyebrow="Workspace"
         title="Analytics"
-        subtitle="UTC buckets (day/week, weeks start Monday). Active users = distinct server-recorded actors per bucket (same event set as Overview DAU). Ranges capped at 92 days."
+        subtitle="Explore growth, activity, and moderation trends by UTC day or week."
         actions={
           <Badge variant={config.useMockApi ? "warning" : "success"}>
             {config.useMockApi ? "mock data" : "live API"}
@@ -111,12 +111,12 @@ export function AnalyticsPage() {
             <CardContent className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.buckets}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="bucket" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
+                  <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4" />
+                  <XAxis dataKey="bucket" tick={{ fontSize: 11, fill: "var(--ink-subtle)" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: "var(--ink-subtle)" }} axisLine={false} tickLine={false} />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="registrations" name="Registrations" />
+                  <Bar dataKey="registrations" name="Registrations" fill="#575bda" radius={[5, 5, 0, 0]} maxBarSize={36} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -129,14 +129,14 @@ export function AnalyticsPage() {
             <CardContent className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data.buckets}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="bucket" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
+                  <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4" />
+                  <XAxis dataKey="bucket" tick={{ fontSize: 11, fill: "var(--ink-subtle)" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: "var(--ink-subtle)" }} axisLine={false} tickLine={false} />
                   <Tooltip />
                   <Legend />
-                  <Line type="monotone" dataKey="messages" name="Messages" dot={false} />
-                  <Line type="monotone" dataKey="thoughts" name="Thoughts" dot={false} />
-                  <Line type="monotone" dataKey="activeUsers" name="Active users" dot={false} />
+                  <Line type="monotone" dataKey="messages" name="Messages" stroke="#575bda" strokeWidth={2.5} dot={false} />
+                  <Line type="monotone" dataKey="thoughts" name="Thoughts" stroke="#0e826e" strokeWidth={2.5} dot={false} />
+                  <Line type="monotone" dataKey="activeUsers" name="Active users" stroke="#bc5f27" strokeWidth={2.5} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </CardContent>
@@ -149,13 +149,13 @@ export function AnalyticsPage() {
             <CardContent className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data.buckets}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="bucket" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
+                  <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4" />
+                  <XAxis dataKey="bucket" tick={{ fontSize: 11, fill: "var(--ink-subtle)" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: "var(--ink-subtle)" }} axisLine={false} tickLine={false} />
                   <Tooltip />
                   <Legend />
-                  <Line type="monotone" dataKey="reportsCreated" name="Filed" dot={false} />
-                  <Line type="monotone" dataKey="reportsResolved" name="Resolved" dot={false} />
+                  <Line type="monotone" dataKey="reportsCreated" name="Filed" stroke="#b6552c" strokeWidth={2.5} dot={false} />
+                  <Line type="monotone" dataKey="reportsResolved" name="Resolved" stroke="#0e826e" strokeWidth={2.5} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </CardContent>

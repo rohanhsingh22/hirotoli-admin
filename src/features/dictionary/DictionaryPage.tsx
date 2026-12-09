@@ -20,7 +20,7 @@ export function DictionaryPage() {
   const { data, error, isLoading, refetch } = useListBannedWordsQuery();
   const [save, { isLoading: saving }] = useSaveBannedWordMutation();
   const [remove, { isLoading: removing }] = useDeleteBannedWordMutation();
-  const [preview, { data: previewResult, isLoading: previewing, reset: resetPreview }] =
+  const [preview, { data: previewResult, error: previewError, isLoading: previewing, reset: resetPreview }] =
     usePreviewBannedWordsMutation();
   const [search, setSearch] = useState("");
   const [word, setWord] = useState("");
@@ -74,7 +74,7 @@ export function DictionaryPage() {
     try {
       await preview(testText).unwrap();
     } catch {
-      // Error surfaces via previewResult absence; nothing to show.
+      // The preview card displays the mutation error.
     }
   };
 
@@ -83,7 +83,7 @@ export function DictionaryPage() {
       <PageHeader
         eyebrow="Safety"
         title="Banned words"
-        subtitle="Whole-word matching only (word / severity / active). No multilingual morphology — UI reflects actual capabilities."
+        subtitle="Active rules mask banned words with one asterisk per letter in new chat messages."
         actions={
           <Badge variant={config.useMockApi ? "warning" : "success"}>
             {config.useMockApi ? "mock data" : "live API"}
@@ -161,18 +161,23 @@ export function DictionaryPage() {
           <form onSubmit={handlePreview} className="flex flex-wrap items-end gap-2">
             <label className="block min-w-[240px] flex-1 space-y-1 text-sm">
               <span className="font-medium">Test text</span>
-              <Input value={testText} onChange={(e) => setTestText(e.target.value)} placeholder="Would this message be blocked?" maxLength={2000} />
+              <Input value={testText} onChange={(e) => setTestText(e.target.value)} placeholder="Type a chat message to preview" maxLength={2000} />
             </label>
             <Button type="submit" size="sm" disabled={previewing}>{previewing ? "Checking…" : "Test"}</Button>
           </form>
           {previewResult ? (
-            <p className="mt-2 text-sm">
-              {previewResult.wouldBlock
-                ? `Would block — matched: ${previewResult.matches.map((m) => `${m.word} (${m.severity})`).join(", ")}`
-                : `No match (${previewResult.rulesChecked} active rules checked).`}
-            </p>
+            <div className="mt-2 space-y-2 text-sm">
+              <p>{previewResult.matches.length > 0
+                ? `Matched rules: ${previewResult.matches.map((m) => `${m.word} (${m.severity})`).join(", ")}`
+                : `No match (${previewResult.rulesChecked} active rules checked).`}</p>
+              {previewResult.maskedText !== undefined ? (
+                <p className="whitespace-pre-wrap break-words rounded-xl bg-surface-hover p-3">
+                  <span className="font-medium">Chat message preview</span><br />{previewResult.maskedText}
+                </p>
+              ) : null}
+            </div>
           ) : null}
-          <p className="mt-1 text-xs text-ink-muted">Same whole-word logic as enforcement. Ambiguous hits never auto-ban — human review required.</p>
+          {previewError ? <p role="alert" className="mt-2 text-sm">{normalizeApiError(previewError).message}</p> : null}
         </CardContent>
       </Card>
     </div>

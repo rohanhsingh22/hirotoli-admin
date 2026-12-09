@@ -74,7 +74,7 @@ export function ModerationPage() {
       <PageHeader
         eyebrow="Safety"
         title="Moderation queue"
-        subtitle="Unified Report + ThoughtReport inbox. Claim is concurrency-safe (409 on double-claim); resolve needs a reason and is audited. Removal is separate from resolving."
+        subtitle="Review reports about accounts, chat messages, and Thoughts. Claim a case to begin your review."
         actions={
           <Badge variant={config.useMockApi ? "warning" : "success"}>
             {config.useMockApi ? "mock data" : "live API"}

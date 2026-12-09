@@ -3,7 +3,6 @@ import { useGetFailedJobsQuery, useGetOpsHealthQuery, useGetOpsQueuesQuery } fro
 import { normalizeApiError } from "@/api/baseApi";
 import { PageHeader } from "@/components/data/PageHeader";
 import { DataTable } from "@/components/data/DataTable";
-import { StatusBadge } from "@/components/data/StatusBadge";
 import { ErrorState, LoadingState } from "@/components/data/States";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import type { FailedJob, OpsServiceStatus } from "@/types/admin";
 
 function serviceBadge(status: OpsServiceStatus) {
-  return <StatusBadge status={status === "up" ? "active" : status === "down" ? "banned" : "reviewing"} />;
+  return <Badge variant={status === "up" ? "success" : status === "down" ? "danger" : "warning"} className="capitalize">{status}</Badge>;
 }
 
 function ageLabel(ms: number | null): string {
@@ -54,7 +53,7 @@ export function HealthPage() {
       <PageHeader
         eyebrow="Operations"
         title="System health"
-        subtitle="Fail-soft telemetry: outages render as down/unknown, never a page crash. Payloads, URLs and secrets are never exposed."
+        subtitle="Monitor essential services, worker queues, and failed jobs."
         actions={
           <>
             <Badge variant={health.data?.status === "ok" ? "success" : "warning"}>

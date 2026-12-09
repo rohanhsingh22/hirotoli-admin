@@ -722,7 +722,14 @@ export const adminApi = baseApi.injectEndpoints({
           const matches = mockBannedWords
             .filter((r) => r.isActive && new RegExp(`(^|\\W)${r.word}(?=\\W|$)`, "i").test(lower))
             .map((r) => ({ word: r.word, severity: r.severity }));
-          return { data: { matches, wouldBlock: matches.length > 0, rulesChecked: mockBannedWords.length } };
+          const maskedText = matches.reduce(
+            (body, { word }) => body.replace(
+              new RegExp("(?<!\\w)" + word + "(?!\\w)", "gi"),
+              "*".repeat(Math.max(1, word.match(/\p{L}/gu)?.length ?? 0)),
+            ),
+            text,
+          );
+          return { data: { matches, maskedText, wouldBlock: matches.length > 0, rulesChecked: mockBannedWords.length } };
         }
         const result = await baseQuery({ url: "/admin/banned-words/preview", method: "POST", body: { text } });
         if (result.error) return { error: result.error };

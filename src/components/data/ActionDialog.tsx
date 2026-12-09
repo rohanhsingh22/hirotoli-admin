@@ -29,7 +29,7 @@ export function ActionDialog({
             event.preventDefault();
             previousFocus.current.focus();
           }}
-          className="fixed left-1/2 top-1/2 z-50 max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto rounded-2xl border border-line bg-surface p-5 text-ink shadow-xl">
+          className="fixed left-1/2 top-1/2 z-50 max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 admin-dialog space-y-4 overflow-y-auto rounded-xl border border-line bg-surface p-5 text-ink shadow-xl">
           <div className="space-y-1">
             <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
             <Dialog.Description className="break-words text-sm text-ink-muted">{description}</Dialog.Description>

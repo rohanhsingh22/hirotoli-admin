@@ -15,5 +15,5 @@ const VARIANT: Record<string, "brand" | "success" | "warning" | "danger" | "defa
 };
 
 export function StatusBadge({ status }: { status: string }) {
-  return <Badge variant={VARIANT[status] ?? "default"}>{status}</Badge>;
+  return <Badge variant={VARIANT[status] ?? "default"} className="gap-1.5 capitalize"><span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />{status.replaceAll("_", " ")}</Badge>;
 }

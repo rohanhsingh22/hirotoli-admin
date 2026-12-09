@@ -52,7 +52,7 @@ export function SettingsPage() {
       <PageHeader
         eyebrow="Governance"
         title="Settings"
-        subtitle="Account, MFA, security sessions and preferences. Enforced server-side."
+        subtitle="Review your account, authenticator status, and active admin sessions."
       />
       <Card>
         <CardContent className="space-y-2">

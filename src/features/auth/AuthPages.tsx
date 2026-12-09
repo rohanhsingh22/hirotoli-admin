@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ArrowLeft, Copy, KeyRound } from "lucide-react";
 import { PageHeader } from "@/components/data/PageHeader";
-import { ErrorState, PermissionDeniedState } from "@/components/data/States";
+import { ErrorState } from "@/components/data/States";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,7 +29,7 @@ export function AuthCallbackPage() {
             tokens in the URL and are never trusted without server verification.
           </p>
           <Button asChild variant="outline" className="mt-4">
-            <Link to="/login">Back to sign in</Link>
+            <Link to="/login"><ArrowLeft size={15} aria-hidden /> Back to sign-in</Link>
           </Button>
         </CardContent>
       </Card>
@@ -41,11 +42,13 @@ function CodeForm({
   pending,
   error,
   onSubmit,
+  recoveryAllowed = false,
 }: {
   label: string;
   pending: boolean;
   error: string | null;
   onSubmit: (code: string) => void;
+  recoveryAllowed?: boolean;
 }) {
   const [code, setCode] = useState("");
   return (
@@ -61,9 +64,9 @@ function CodeForm({
         <Input
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          inputMode="text"
+          inputMode={recoveryAllowed ? "text" : "numeric"}
           autoComplete="one-time-code"
-          placeholder="123456 or recovery code"
+          placeholder={recoveryAllowed ? "Six-digit or recovery code" : "Six-digit code"}
           disabled={pending}
         />
       </label>
@@ -81,8 +84,8 @@ export function MfaPage() {
   const [setup, setSetup] = useState<MfaSetupResult | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isSetupRoute =
-    typeof window !== "undefined" && window.location.pathname.includes("/mfa/setup");
+  const [copyStatus, setCopyStatus] = useState("");
+  const isSetupRoute = useLocation().pathname === "/mfa/setup";
 
   const handleSetup = async () => {
     setPending(true);
@@ -119,8 +122,8 @@ export function MfaPage() {
     <div className="mx-auto max-w-lg space-y-6 py-10">
       <PageHeader
         eyebrow="Multi-factor authentication"
-        title="Verify it is you"
-        subtitle="TOTP authenticator plus single-use recovery codes. Server-verified, rate-limited and replay-resistant."
+        title={isSetupRoute ? "Set up your authenticator" : "Verify your sign-in"}
+        subtitle={isSetupRoute ? "Connect an authenticator app to protect your staff account." : "Enter the current six-digit code from your authenticator app or use a recovery code."}
       />
       <Card>
         <CardContent className="space-y-4">
@@ -129,11 +132,10 @@ export function MfaPage() {
               {!setup ? (
                 <>
                   <p className="text-sm text-ink-muted">
-                    First privileged login enrolls MFA. Generate a secret, add it to your
-                    authenticator app, then confirm with a 6-digit code.
+                    Generate a setup key, add it as a time-based account in your authenticator app, then confirm with its six-digit code.
                   </p>
                   <Button className="w-full" onClick={handleSetup} disabled={pending}>
-                    {pending ? "Generating…" : "Generate authenticator secret"}
+                    <KeyRound size={16} aria-hidden /> {pending ? "Generating…" : "Generate setup key"}
                   </Button>
                 </>
               ) : (
@@ -142,10 +144,21 @@ export function MfaPage() {
                     Use the setup key below to add a time-based account in your authenticator app. Save the recovery codes offline, then
                     confirm enrollment below. The secret is shown once.
                   </p>
-                  <p className="break-all rounded-xl bg-surface-hover p-3 font-mono text-xs">
-                    {setup.otpauthUri}
-                  </p>
-                  <p className="break-all font-mono text-xs">Secret: {setup.secret}</p>
+                  <div className="rounded-lg border border-line bg-surface-muted p-3">
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold">Setup key</p>
+                      <Button type="button" variant="ghost" size="sm" onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(setup.secret);
+                          setCopyStatus("Setup key copied.");
+                        } catch {
+                          setCopyStatus("Select the setup key to copy it manually.");
+                        }
+                      }}><Copy size={14} aria-hidden /> Copy</Button>
+                    </div>
+                    <code className="block select-all break-all text-sm">{setup.secret}</code>
+                    {copyStatus ? <p role="status" className="mt-1 text-xs text-ink-muted">{copyStatus}</p> : null}
+                  </div>
                   <div className="rounded-xl border border-line p-3">
                     <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
                       Recovery codes (single-use)
@@ -169,6 +182,7 @@ export function MfaPage() {
           ) : (
             <CodeForm
               label="Authenticator or recovery code"
+              recoveryAllowed
               pending={pending}
               error={error}
               onSubmit={(code) => handleVerify(code, false)}
@@ -186,11 +200,11 @@ export function AccessDeniedPage() {
       <PageHeader
         eyebrow="Security"
         title="Access denied"
-        subtitle="Generic result for unknown or unauthorized accounts. No admin session is created."
+        subtitle="We could not verify access to the admin console."
       />
-      <PermissionDeniedState />
+      <p className="text-sm text-ink-muted">Check that you chose the Google account linked to your staff profile, or ask an owner to confirm your access.</p>
       <Button asChild variant="outline">
-        <Link to="/login">Back to sign in</Link>
+        <Link to="/login"><ArrowLeft size={15} aria-hidden /> Back to sign-in</Link>
       </Button>
     </div>
   );

@@ -14,7 +14,7 @@ export function ToliesPage() {
       <PageHeader
         eyebrow="Communities"
         title="Tolies"
-        subtitle="Five fixed communities — Vector, Wave, Quantum, Orbit, Flux. Exactly one Toli per member; rooms are seed-managed."
+        subtitle="Review membership and room activity across the five Toli communities."
         actions={
           <Badge variant={config.useMockApi ? "warning" : "success"}>
             {config.useMockApi ? "mock data" : "live API"}
