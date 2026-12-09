@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { config } from "@/lib/config";
+import { ActionDialog } from "@/components/data/ActionDialog";
 
 export function AnnouncementsPage() {
   const { data, error, isLoading, refetch } = useListNoticesQuery({ limit: "20" });
@@ -18,23 +19,31 @@ export function AnnouncementsPage() {
   const [body, setBody] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [formOk, setFormOk] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  const [preview, setPreview] = useState<{ userId: string; title: string; body: string } | null>(null);
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!confirming) {
-      setConfirming(true);
+  const handlePreview = (event: React.FormEvent) => {
+    event.preventDefault();
+    setFormError(null);
+    setFormOk(null);
+    const draft = { userId: userId.trim(), title: title.trim(), body: body.trim() };
+    if (!draft.title || !draft.body) {
+      setFormError("Enter a title and body before previewing.");
       return;
     }
+    setPreview(draft);
+  };
+
+  const handleSend = async () => {
+    if (!preview || sending) return;
     setFormError(null);
     setFormOk(null);
     try {
-      await send({ userId: userId.trim(), title: title.trim(), body: body.trim() }).unwrap();
+      await send(preview).unwrap();
       setFormOk("Notice sent — delivery tracked below (readAt when opened).");
       setUserId("");
       setTitle("");
       setBody("");
-      setConfirming(false);
+      setPreview(null);
       refetch();
     } catch (err) {
       setFormError(normalizeApiError(err).message);
@@ -59,10 +68,10 @@ export function AnnouncementsPage() {
           <h2 className="text-base font-semibold">Send legal notice (explicit recipient)</h2>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSend} className="space-y-2">
+          <form onSubmit={handlePreview} className="space-y-2">
             <label className="block space-y-1 text-sm">
               <span className="font-medium">Recipient user ID (UUID)</span>
-              <Input value={userId} onChange={(e) => setUserId(e.target.value)} placeholder="00000000-0000-0000-0000-000000000000" required disabled={sending} />
+              <Input value={userId} onChange={(e) => setUserId(e.target.value)} placeholder="00000000-0000-0000-0000-000000000000" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" disabled={sending} />
             </label>
             <label className="block space-y-1 text-sm">
               <span className="font-medium">Title</span>
@@ -74,14 +83,28 @@ export function AnnouncementsPage() {
             </label>
             <div className="flex gap-2">
               <Button type="submit" size="sm" disabled={sending}>
-                {sending ? "Sending…" : confirming ? `Confirm send to ${userId.slice(0, 8)}…` : "Preview & confirm"}
+                Preview notice
               </Button>
-              {confirming ? (
-                <Button type="button" size="sm" variant="outline" onClick={() => setConfirming(false)}>Back</Button>
-              ) : null}
+
             </div>
           </form>
-          {formError ? <p role="alert" className="mt-2 text-sm">{formError}</p> : null}
+          {preview ? (
+            <ActionDialog
+              title="Review legal notice"
+              description={`Recipient ID: ${preview.userId}`}
+              confirmLabel="Send notice"
+              pending={sending}
+              error={formError}
+              onCancel={() => { setFormError(null); setPreview(null); }}
+              onConfirm={handleSend}
+            >
+              <div className="space-y-2 rounded-xl border border-line p-3">
+                <h3 className="break-words font-medium">{preview.title}</h3>
+                <p className="whitespace-pre-wrap break-words text-sm">{preview.body}</p>
+              </div>
+            </ActionDialog>
+          ) : null}
+          {formError && !preview ? <p role="alert" className="mt-2 text-sm">{formError}</p> : null}
           {formOk ? <p role="status" className="mt-2 text-sm">{formOk}</p> : null}
         </CardContent>
       </Card>

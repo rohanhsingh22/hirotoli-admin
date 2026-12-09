@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { config } from "@/lib/config";
+import { ActionDialog } from "@/components/data/ActionDialog";
 import {
   changeStaffRole,
   createInvitation,
@@ -25,6 +26,8 @@ export function StaffPage() {
   const [inviteRole, setInviteRole] = useState<"admin" | "moderator" | "owner">("moderator");
   const [inviteToken, setInviteToken] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
+  const [roleTarget, setRoleTarget] = useState<StaffMember | null>(null);
+  const [nextRole, setNextRole] = useState<Parameters<typeof changeStaffRole>[1] | "">("");
   const [confirmation, setConfirmation] = useState<{ label: string; execute: () => Promise<void> } | null>(null);
 
   const load = async () => {
@@ -66,19 +69,13 @@ export function StaffPage() {
     }
   };
 
-  const handleRoleChange = async (userId: string, role: StaffMember["role"]) => {
-    const next = window.prompt(
-      `Change role for ${userId} to owner/admin/moderator/user (current: ${role}):`,
-      role,
-    );
-    if (!next) return;
-    if (!["owner", "admin", "moderator", "user"].includes(next)) {
-      setError("ROLE_INVALID");
-      return;
-    }
+  const handleRoleChange = async () => {
+    if (!roleTarget || !nextRole || nextRole === roleTarget.role || acting) return;
+    setError(null);
     setActing(true);
     try {
-      await changeStaffRole(userId, next as "owner" | "admin" | "moderator" | "user");
+      await changeStaffRole(roleTarget.id, nextRole);
+      setRoleTarget(null);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "REQUEST_FAILED");
@@ -115,19 +112,42 @@ export function StaffPage() {
           hint="Set VITE_USE_MOCK_API=false and sign in as owner to manage invites and roles. Preview mode never touches staff records."
         />
       ) : null}
+      {roleTarget ? (
+        <ActionDialog
+          title={`Change role for ${roleTarget.displayName}`}
+          description={`Current role: ${roleTarget.role}. Changing it revokes their active admin sessions.`}
+          confirmLabel="Change role"
+          pending={acting}
+          disabled={!nextRole || nextRole === roleTarget.role}
+          error={error}
+          onCancel={() => { setError(null); setRoleTarget(null); }}
+          onConfirm={handleRoleChange}
+        >
+          <label className="block space-y-1 text-sm">
+            <span>New role</span>
+            <select className="block w-full rounded-xl border border-input bg-surface p-2" value={nextRole} disabled={acting} onChange={(event) => setNextRole(event.target.value as typeof nextRole)}>
+              <option value="">Choose a role</option>
+              <option value="moderator">Moderator</option>
+              <option value="admin">Admin</option>
+              <option value="owner">Owner</option>
+              <option value="user">User (remove staff access)</option>
+            </select>
+          </label>
+        </ActionDialog>
+      ) : null}
       {confirmation ? (
-        <Card>
-          <CardContent className="space-y-3">
-            <p role="status">{confirmation.label}</p>
-            <div className="flex gap-2">
-              <Button disabled={acting} onClick={handleConfirmation}>Confirm</Button>
-              <Button disabled={acting} variant="outline" onClick={() => setConfirmation(null)}>Cancel</Button>
-            </div>
-          </CardContent>
-        </Card>
+        <ActionDialog
+          title="Confirm staff action"
+          description={confirmation.label}
+          confirmLabel="Confirm"
+          pending={acting}
+          error={error}
+          onCancel={() => { setError(null); setConfirmation(null); }}
+          onConfirm={handleConfirmation}
+        />
       ) : null}
       {loading ? <LoadingState label="Loading staff" /> : null}
-      {error ? <ErrorState title="Staff failed to load" detail={error} onRetry={load} /> : null}
+      {error && !roleTarget && !confirmation ? <ErrorState title="Staff action failed" detail={error} onRetry={load} /> : null}
       {!config.useMockApi && staff ? (
         <>
           <DataTable
@@ -165,7 +185,11 @@ export function StaffPage() {
                     size="sm"
                     variant="outline"
                     disabled={acting}
-                    onClick={() => handleRoleChange(r.id, r.role)}
+                    onClick={() => {
+                      setError(null);
+                      setRoleTarget(r);
+                      setNextRole("");
+                    }}
                   >
                     Change role
                   </Button>

@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { config } from "@/lib/config";
+import { ActionDialog } from "@/components/data/ActionDialog";
 
 export function ContentPage() {
   const { can } = useAdminAuth();
@@ -25,6 +26,7 @@ export function ContentPage() {
   const [thoughtCursor, setThoughtCursor] = useState<string | undefined>(undefined);
   const [messageCursor, setMessageCursor] = useState<string | undefined>(undefined);
   const [removeReason, setRemoveReason] = useState("");
+  const [target, setTarget] = useState<{ kind: "thought" | "channel-message"; id: string } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionOk, setActionOk] = useState<string | null>(null);
 
@@ -45,19 +47,21 @@ export function ContentPage() {
     setMessageCursor(undefined);
   };
 
-  const handleRemove = async (
-    kind: "thought" | "channel-message" | "direct-message",
-    id: string,
-  ) => {
-    const reason = removeReason.trim() || window.prompt("Removal reason (required, audited):")?.trim() || "";
-    if (!reason) {
-      setActionError("A reason is required for removal.");
-      return;
-    }
+  const selectRemoval = (kind: "thought" | "channel-message", id: string) => {
+    setRemoveReason("");
+    setActionError(null);
+    setActionOk(null);
+    setTarget({ kind, id });
+  };
+
+  const handleRemove = async () => {
+    const reason = removeReason.trim();
+    if (!target || !canRemove || !reason || removing) return;
     setActionError(null);
     setActionOk(null);
     try {
-      await remove({ kind, id, reason }).unwrap();
+      await remove({ ...target, reason }).unwrap();
+      setTarget(null);
       setActionOk("Removed — soft-deleted, caches invalidated, audit recorded.");
       setRemoveReason("");
       if (tab === "thoughts") thoughts.refetch();
@@ -81,6 +85,29 @@ export function ContentPage() {
         }
       />
 
+      {target ? (
+        <ActionDialog
+          title={target.kind === "thought" ? "Remove thought" : "Remove channel message"}
+          description={`Content ID: ${target.id}. The removal and reason will be recorded in the audit log.`}
+          confirmLabel="Remove content"
+          pending={removing}
+          disabled={!canRemove || !removeReason.trim()}
+          error={actionError}
+          onCancel={() => { setTarget(null); setActionError(null); }}
+          onConfirm={handleRemove}
+        >
+          <label className="block space-y-1 text-sm">
+            <span>Reason for removal</span>
+            <textarea
+              className="block min-h-24 w-full rounded-xl border border-input bg-surface p-3"
+              value={removeReason}
+              onChange={(event) => setRemoveReason(event.target.value)}
+              maxLength={500}
+              disabled={removing}
+            />
+          </label>
+        </ActionDialog>
+      ) : null}
       <div className="flex gap-2">
         <Button size="sm" variant={tab === "thoughts" ? "default" : "outline"} onClick={() => setTab("thoughts")}>
           Thoughts
@@ -140,14 +167,37 @@ export function ContentPage() {
                     key: "actions",
                     header: "Remove",
                     render: (r) => (
-                      <Button size="sm" variant="destructive" disabled={!canRemove || removing} title={canRemove ? "content.remove" : "Requires content.remove"} onClick={() => handleRemove("thought", r.id)}>
+                      <Button size="sm" variant="destructive" disabled={!canRemove || removing} title={canRemove ? "content.remove" : "Requires content.remove"} onClick={() => selectRemoval("thought", r.id)}>
                         Remove
                       </Button>
                     ),
                   },
                 ]}
               />
-              <div className="flex gap-2">
+              {target ? (
+        <ActionDialog
+          title={target.kind === "thought" ? "Remove thought" : "Remove channel message"}
+          description={`Content ID: ${target.id}. The removal and reason will be recorded in the audit log.`}
+          confirmLabel="Remove content"
+          pending={removing}
+          disabled={!canRemove || !removeReason.trim()}
+          error={actionError}
+          onCancel={() => { setTarget(null); setActionError(null); }}
+          onConfirm={handleRemove}
+        >
+          <label className="block space-y-1 text-sm">
+            <span>Reason for removal</span>
+            <textarea
+              className="block min-h-24 w-full rounded-xl border border-input bg-surface p-3"
+              value={removeReason}
+              onChange={(event) => setRemoveReason(event.target.value)}
+              maxLength={500}
+              disabled={removing}
+            />
+          </label>
+        </ActionDialog>
+      ) : null}
+      <div className="flex gap-2">
                 <Button size="sm" variant="outline" disabled={!thoughts.data.hasMore} onClick={() => thoughts.data?.nextCursor && setThoughtCursor(thoughts.data.nextCursor)}>
                   Next page
                 </Button>
@@ -168,10 +218,6 @@ export function ContentPage() {
           ) : null}
           {messages.data ? (
             <>
-              <label className="block max-w-md space-y-1 text-sm">
-                <span className="font-medium">Default removal reason (optional, prompted if empty)</span>
-                <Input value={removeReason} onChange={(e) => setRemoveReason(e.target.value)} placeholder="Policy violation…" />
-              </label>
               <DataTable
                 rows={messages.data.items}
                 emptyHint="No messages match."
@@ -184,14 +230,37 @@ export function ContentPage() {
                     key: "actions",
                     header: "Remove",
                     render: (r) => (
-                      <Button size="sm" variant="destructive" disabled={!canRemove || removing} title={canRemove ? "content.remove" : "Requires content.remove"} onClick={() => handleRemove("channel-message", r.id)}>
+                      <Button size="sm" variant="destructive" disabled={!canRemove || removing} title={canRemove ? "content.remove" : "Requires content.remove"} onClick={() => selectRemoval("channel-message", r.id)}>
                         Remove
                       </Button>
                     ),
                   },
                 ]}
               />
-              <div className="flex gap-2">
+              {target ? (
+        <ActionDialog
+          title={target.kind === "thought" ? "Remove thought" : "Remove channel message"}
+          description={`Content ID: ${target.id}. The removal and reason will be recorded in the audit log.`}
+          confirmLabel="Remove content"
+          pending={removing}
+          disabled={!canRemove || !removeReason.trim()}
+          error={actionError}
+          onCancel={() => { setTarget(null); setActionError(null); }}
+          onConfirm={handleRemove}
+        >
+          <label className="block space-y-1 text-sm">
+            <span>Reason for removal</span>
+            <textarea
+              className="block min-h-24 w-full rounded-xl border border-input bg-surface p-3"
+              value={removeReason}
+              onChange={(event) => setRemoveReason(event.target.value)}
+              maxLength={500}
+              disabled={removing}
+            />
+          </label>
+        </ActionDialog>
+      ) : null}
+      <div className="flex gap-2">
                 <Button size="sm" variant="outline" disabled={!messages.data.hasMore} onClick={() => messages.data?.nextCursor && setMessageCursor(messages.data.nextCursor)}>
                   Next page
                 </Button>
