@@ -21,10 +21,14 @@ export type AdminPermission =
   | "notices.publish"
   | "audit.read"
   | "ops.read"
+  | "ops.retry"
   | "staff.manage"
   | "ai.use"
   | "ai.configure"
-  | "analytics.read";
+  | "analytics.read"
+  | "economy.read"
+  | "economy.grant"
+  | "home.support";
 
 const ROLE_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
   owner: [
@@ -45,9 +49,13 @@ const ROLE_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     "audit.read",
     "ops.read",
     "staff.manage",
+    "ops.retry",
     "ai.use",
     "ai.configure",
+    "economy.grant",
+    "home.support",
     "analytics.read",
+    "economy.read",
   ],
   admin: [
     "overview.read",
@@ -66,6 +74,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     "dictionary.write",
     "ai.use",
     "analytics.read",
+    "economy.read",
     "ops.read",
   ],
   moderator: [

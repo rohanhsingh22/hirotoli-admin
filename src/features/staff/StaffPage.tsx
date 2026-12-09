@@ -14,6 +14,7 @@ import {
   listStaff,
   resetStaffMfa,
   revokeStaffInvitation,
+  revokeStaffSessions,
 } from "@/api/adminAuth";
 import type { StaffInvitation, StaffMember } from "@/types/admin";
 
@@ -193,6 +194,15 @@ export function StaffPage() {
                   >
                     Change role
                   </Button>
+                  {r.activeSessions > 0 ? (
+                    <Button size="sm" variant="outline" disabled={acting} onClick={() => {
+                      setError(null);
+                      setConfirmation({
+                        label: `Revoke every active admin session for ${r.displayName}? They will need to sign in again.`,
+                        execute: () => revokeStaffSessions(r.id),
+                      });
+                    }}>Revoke sessions</Button>
+                  ) : null}
                   {r.mfaEnrolled ? (
                     <Button size="sm" variant="outline" disabled={acting} onClick={() => setConfirmation({
                       label: `Reset MFA for ${r.displayName}? This revokes their admin sessions and requires enrollment on their next sign-in.`,

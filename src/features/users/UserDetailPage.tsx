@@ -14,6 +14,7 @@ import { StatusBadge } from "@/components/data/StatusBadge";
 import { ErrorState, LoadingState } from "@/components/data/States";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { AccountSupport } from "./AccountSupport";
 import { SanctionDialog } from "@/components/moderation/SanctionDialog";
 import type { SanctionKind } from "@/types/admin";
 
@@ -273,6 +274,7 @@ export function UserDetailPage() {
           onCancel={() => setDialogKind(null)}
         />
       ) : null}
+      {user ? <AccountSupport key={user.id} user={user} /> : null}
     </div>
   );
 }

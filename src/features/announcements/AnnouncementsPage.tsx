@@ -12,7 +12,9 @@ import { config } from "@/lib/config";
 import { ActionDialog } from "@/components/data/ActionDialog";
 
 export function AnnouncementsPage() {
-  const { data, error, isLoading, refetch } = useListNoticesQuery({ limit: "20" });
+  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
+  const { currentData: data, error, isLoading, isFetching, refetch } =
+    useListNoticesQuery({ limit: "20", cursor: cursors.at(-1) });
   const [send, { isLoading: sending }] = useSendNoticeMutation();
   const [userId, setUserId] = useState("");
   const [title, setTitle] = useState("");
@@ -44,7 +46,8 @@ export function AnnouncementsPage() {
       setTitle("");
       setBody("");
       setPreview(null);
-      refetch();
+      if (cursors.length > 1) setCursors([undefined]);
+      else void refetch();
     } catch (err) {
       setFormError(normalizeApiError(err).message);
     }
@@ -109,7 +112,7 @@ export function AnnouncementsPage() {
         </CardContent>
       </Card>
 
-      {isLoading ? <LoadingState label="Loading notice history" /> : null}
+      {isLoading || (!data && isFetching) ? <LoadingState label="Loading notice history" /> : null}
       {error ? (
         <ErrorState title="History failed to load" detail={normalizeApiError(error).message} onRetry={() => refetch()} />
       ) : null}
@@ -125,6 +128,14 @@ export function AnnouncementsPage() {
               { key: "read", header: "Read", render: (r) => (r.readAt ? new Date(r.readAt).toLocaleString() : "unread") },
             ]}
           />
+          <div className="flex items-center gap-3">
+            <Button size="sm" variant="outline" disabled={isFetching || cursors.length === 1} onClick={() => setCursors((stack) => stack.slice(0, -1))}>Previous</Button>
+            <span className="text-sm text-ink-muted">Page {cursors.length}</span>
+            <Button size="sm" variant="outline" disabled={isFetching || !data.nextCursor} onClick={() => {
+              const next = data.nextCursor;
+              if (next) setCursors((stack) => [...stack, next]);
+            }}>Next</Button>
+          </div>
           <p className="text-xs text-ink-muted">{data.items.length} rows · delivery = notification row; read = recipient opened.</p>
         </>
       ) : null}

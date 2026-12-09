@@ -387,6 +387,7 @@ export interface FailedJob {
   failedReason: string | null;
   failedAt: string;
   attemptsMade: number;
+  retryable?: boolean;
 }
 
 export interface LegalNoticeItem {

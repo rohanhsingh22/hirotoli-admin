@@ -9,7 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { config } from "@/lib/config";
-import type { OpsServiceStatus } from "@/types/admin";
+import { useAdminAuth } from "@/auth/AdminAuthContext";
+import { useRetryCleanupJobMutation } from "@/api/accountSupportApi";
+import { ActionDialog } from "@/components/data/ActionDialog";
+import { Input } from "@/components/ui/input";
+import type { FailedJob, OpsServiceStatus } from "@/types/admin";
 
 function serviceBadge(status: OpsServiceStatus) {
   return <StatusBadge status={status === "up" ? "active" : status === "down" ? "banned" : "reviewing"} />;
@@ -27,6 +31,23 @@ export function HealthPage() {
   const queues = useGetOpsQueuesQuery();
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const failed = useGetFailedJobsQuery({ limit: "20", cursor });
+  const { can } = useAdminAuth();
+  const canRetry = !config.useMockApi && can("ops.retry");
+  const [retry, { isLoading: retrying, error: retryError, reset }] = useRetryCleanupJobMutation();
+  const [target, setTarget] = useState<FailedJob | null>(null);
+  const [reason, setReason] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const confirmRetry = async () => {
+    if (!target || !reason.trim() || retrying) return;
+    try {
+      await retry({ queue: target.queue, jobId: target.id, reason: reason.trim() }).unwrap();
+      setTarget(null);
+      setNotice("Cleanup retry queued.");
+    } catch {
+      // The action dialog displays the mutation error.
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -94,6 +115,7 @@ export function HealthPage() {
 
       <div>
         <h2 className="mb-2 text-base font-semibold">Failed jobs (redacted — no payloads)</h2>
+        {notice ? <p role="status" className="mb-2 text-sm">{notice}</p> : null}
         {failed.isLoading ? <LoadingState label="Loading failed jobs" /> : null}
         {failed.error ? (
           <ErrorState title="Failed jobs unavailable" detail={normalizeApiError(failed.error).message} onRetry={() => failed.refetch()} />
@@ -101,7 +123,7 @@ export function HealthPage() {
         {failed.data ? (
           <>
             <DataTable
-              rows={failed.data.items}
+              rows={failed.data.items.map((job) => ({ ...job, jobId: job.id, id: `${job.queue}:${job.id}` }))}
               emptyHint="No failed jobs. Queues are draining."
               columns={[
                 { key: "queue", header: "Queue", render: (r) => <span className="font-mono text-xs">{r.queue}</span> },
@@ -109,6 +131,13 @@ export function HealthPage() {
                 { key: "reason", header: "Reason", render: (r) => <span className="line-clamp-2">{r.failedReason ?? "—"}</span> },
                 { key: "attempts", header: "Tries", render: (r) => String(r.attemptsMade) },
                 { key: "at", header: "Failed at", render: (r) => new Date(r.failedAt).toLocaleString() },
+                ...(canRetry ? [{
+                  key: "actions", header: "Actions", render: (job: FailedJob & { jobId: string }) => job.retryable ? (
+                    <Button size="sm" variant="outline" onClick={() => {
+                      reset(); setNotice(null); setReason(""); setTarget({ ...job, id: job.jobId });
+                    }}>Retry cleanup</Button>
+                  ) : null,
+                }] : []),
               ]}
             />
             <div className="mt-2 flex gap-2">
@@ -117,10 +146,19 @@ export function HealthPage() {
               </Button>
               {cursor ? <Button size="sm" variant="outline" onClick={() => setCursor(undefined)}>Reset</Button> : null}
             </div>
-            <p className="mt-1 text-xs text-ink-muted">Retry is owner-only via backend CLI for now — no retry button ships in v1.</p>
+            <p className="mt-1 text-xs text-ink-muted">Owners can retry failed session cleanup and Home offer expiration jobs.</p>
           </>
         ) : null}
       </div>
+      {target ? (
+        <ActionDialog title="Retry failed cleanup" description={`${target.name} on ${target.queue}`} confirmLabel="Retry cleanup"
+          pending={retrying} disabled={!reason.trim()} error={retryError ? normalizeApiError(retryError).message : null}
+          onCancel={() => setTarget(null)} onConfirm={confirmRetry}>
+          <label className="block space-y-1 text-sm">Audit reason
+            <Input maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} disabled={retrying} />
+          </label>
+        </ActionDialog>
+      ) : null}
     </div>
   );
 }

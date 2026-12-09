@@ -239,3 +239,12 @@ export async function revokeStaffInvitation(id: string): Promise<void> {
   });
   await parseEnvelope<unknown>(response);
 }
+
+export async function revokeStaffSessions(id: string): Promise<void> {
+  const response = await fetch(`${config.apiBaseUrl}/admin/staff/${encodeURIComponent(id)}/sessions`, {
+    method: "DELETE",
+    credentials: "include",
+    headers: { ...CSRF_HEADERS, ...authHeaders() },
+  });
+  await parseEnvelope<unknown>(response);
+}

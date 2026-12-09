@@ -35,3 +35,20 @@ transaction and audit. Then owner invites staff (single-use, short-lived, MFA be
 ## Recovery contacts / links
 
 TBD: on-call, staging URLs, secret-manager paths, dashboard links. Fill before launch.
+
+## Manual owner controls for the current app
+
+The user detail page includes Home membership and visit settings, pending offers, and voice provider configuration. Owners can remove a participant from the Home they reviewed. Realtime and voice cleanup use the standard membership removal workflow. The last participant leaving may close the Home.
+
+The Gifts and rewards section shows Event Coin balance and the latest 25 rows per history for coin transactions, gifts and cosmetic acquisitions. Admins can inspect the history. Owners can grant up to 1,000 coins per request or grant a catalog item to an active regular user. Grant requests carry an audit reason and a request ID. Staff can also revoke a user's active admin sessions from Staff & Permissions. Notice history has next and previous controls.
+
+System Health includes the Home offer worker queue. Owners can retry failed session cleanup and Home offer expiration jobs with an audit reason. Raw failure text and job payloads stay in restricted worker logs. The manual controls depend on the matching NestJS backend release.
+
+### Staging checks before production
+
+- Accept a staff invite with its intended Google identity, finish MFA, reload, and verify session restoration and revocation.
+- Verify owner, admin, and moderator permissions on Home support, economy history, reward grants, and retry actions.
+- Use staging fixtures to grant a reward, submit the same request ID again, and reconcile the wallet and audit records.
+- Remove a participant from a staging Home and verify the membership, realtime update, and voice disconnect.
+- Verify redacted worker failures and retry an eligible staging cleanup job.
+- Check the deployment URL, API CORS and OAuth callback, migrations, backup/rollback, and monitoring before promoting the build.
