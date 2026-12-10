@@ -7,7 +7,7 @@ No second backend or database. See `doc/HiRotoli_Admin_Console_Master_Plan.md` (
 Adjacent repositories (local examples):
 
 - Social frontend: `E:\frontend` (`HiRotoli` 0.1.0, React 19 + Vite 8, port 3000)
-- Backend: `E:\backend` (`social-chat-backend` 0.1.0, NestJS 11, API port 3000)
+- Backend: `E:\backend` (`social-chat-backend` 0.1.0, NestJS 11, API port 3010 in this workspace)
 - This admin app: `E:\admin-frontend` (dev port **5174**, prod concept `admin.hirotoli.com`)
 
 ## Setup
@@ -34,8 +34,10 @@ Backend (in `E:\backend`): `npm run start:dev`, `start:dev:realtime`, `start:dev
 
 ## Environment
 
-See `.env.example`. Required: `VITE_API_BASE_URL`, `VITE_ADMIN_APP_URL`.
-Optional: `VITE_SENTRY_DSN`, `VITE_USE_MOCK_API` (default `true` in Phase 0),
+See `.env.example`. Set `VITE_API_BASE_URL` to the backend's `API_BASE_URL` and
+`VITE_ADMIN_APP_URL` to the backend's `ADMIN_APP_BASE_URL`. Use `VITE_USE_MOCK_API=false`
+for staff sign-in and session restoration.
+Optional: `VITE_SENTRY_DSN`,
 `VITE_AI_COPILOT_ENABLED` (default `false`), `VITE_ENV_LABEL`.
 
 ## Docs

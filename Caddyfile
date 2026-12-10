@@ -1,0 +1,24 @@
+{
+	admin off
+}
+
+:{$PORT:10000} {
+	root * /srv/admin
+
+	@admin_api path /admin /admin/*
+	handle @admin_api {
+		reverse_proxy https://{$ADMIN_API_HOST} {
+			header_down Cache-Control no-store
+		}
+	}
+
+	handle /assets/* {
+		file_server
+	}
+
+	handle {
+		header Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}

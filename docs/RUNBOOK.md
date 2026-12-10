@@ -5,6 +5,24 @@ domains, AI keys, Redis prefixes and databases. Never connect local admin to pro
 
 ## Deploy (admin web)
 
+### Render with a single public origin
+
+Create a Render **Web Service** from this repository using the **Docker** runtime
+and `./Dockerfile`. Set `ADMIN_API_HOST` to `hirotoli-api-uat.onrender.com` for UAT.
+Use the API hostname without a scheme or path. Set the health check path to `/login`.
+The image serves the React app and proxies `/admin/*` to the existing API over HTTPS.
+It builds the frontend with real authentication and uses the browser's origin for API
+requests and invitation links.
+
+Copy the public HTTPS origin that Render assigns the new service. In Google Cloud,
+add that origin plus `/admin/auth/callback/google` to the OAuth client's authorized
+redirect URIs. In the existing API service, set `ADMIN_APP_BASE_URL` to the new origin
+and `ADMIN_GOOGLE_CALLBACK_URL` to the matching Google redirect URI. Add the new admin
+origin to `CORS_ORIGINS` alongside the main frontend origin. Deploy the API settings,
+then start a fresh sign-in from the new admin service's `/login` page.
+
+### Static hosting with same-site API domains
+
 1. Build: `npm run build` (runs typecheck). Static hosting with HTTPS + SPA fallback.
 2. Env: `VITE_API_BASE_URL`, `VITE_ADMIN_APP_URL`, `VITE_ENV_LABEL`,
    optional `VITE_SENTRY_DSN`; flags `VITE_USE_MOCK_API=false`, `VITE_AI_COPILOT_ENABLED=false`
@@ -13,7 +31,7 @@ domains, AI keys, Redis prefixes and databases. Never connect local admin to pro
 
 ## Backend configuration for admin login
 
-Deploy the matching NestJS admin auth changes before deploying this frontend. Set `ADMIN_APP_BASE_URL` to the HTTPS admin origin and include it in `CORS_ORIGINS`. Register the exact HTTPS `ADMIN_GOOGLE_CALLBACK_URL` in Google Cloud. It must end in `/admin/auth/callback/google` on the API host. Use admin and API domains on the same site so the admin refresh and pending MFA cookies can accompany API calls. Configure the production MFA encryption key in the backend secret manager, then apply reviewed Prisma migrations.
+Deploy the matching NestJS admin auth changes before deploying this frontend. Set `ADMIN_APP_BASE_URL` to the HTTPS admin origin and include it in `CORS_ORIGINS`. Register the exact HTTPS `ADMIN_GOOGLE_CALLBACK_URL` in Google Cloud. The callback must end in `/admin/auth/callback/google` on the public host that serves or proxies the API. Serve the browser-facing admin and API routes from the same site so the refresh and pending MFA cookies can accompany API calls. Configure the production MFA encryption key in the backend secret manager, then apply reviewed Prisma migrations.
 
 Stage with separate data. Exercise existing staff sign-in, first-time invitation acceptance, wrong-account denial, MFA recovery, session restoration, owner-only actions, and moderator access before promoting the release.
 
